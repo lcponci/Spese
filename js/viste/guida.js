@@ -9,7 +9,7 @@ const codice = testo => h('span.codice', {}, h('code', {}, testo), copia(testo))
 const sezione = (titolo, aperta, ...contenuto) => h('details.guida-sezione', { open: aperta }, h('summary', {}, titolo), h('div.guida-corpo', {}, ...contenuto));
 
 export function vista(main) {
-  const repo = sincro.repository() || 'lcponci/Spiccioli-dati';
+  const repo = sincro.repository() || 'lcponci/Spese-dati';
   const issues = `https://api.github.com/repos/${repo}/issues`;
   const app = new URL('./', location.href).href.replace(/[?#].*$/, '');
   main.append(
@@ -24,10 +24,10 @@ export function vista(main) {
     sezione('2. Creare il repository dei dati e il token', !sincro.configurata(),
       h('ol', {},
         h('li', {}, 'Su github.com (dal PC è più comodo) premi «+» in alto → «New repository».'),
-        h('li', {}, 'Nome: ', h('code', {}, 'Spiccioli-dati'), '. Scegli ', h('strong', {}, 'Private'), '. Premi «Create repository».'),
+        h('li', {}, 'Nome: ', h('code', {}, 'Spese-dati'), '. Scegli ', h('strong', {}, 'Private'), '. Premi «Create repository».'),
         h('li', {}, 'Ora il token: apri ', h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener' }, 'github.com/settings/personal-access-tokens/new'), ' (Settings → Developer settings → Fine-grained tokens → Generate new token).'),
         h('li', {}, 'Token name: «Spiccioli». Expiration: la durata più lunga che ti propone (quando scade, l\'app te lo dice e ne fai uno nuovo).'),
-        h('li', {}, 'Repository access: «Only select repositories» → scegli solo ', h('strong', {}, 'Spiccioli-dati'), '.'),
+        h('li', {}, 'Repository access: «Only select repositories» → scegli solo ', h('strong', {}, 'Spese-dati'), '.'),
         h('li', {}, 'Permissions → Repository permissions: ', h('strong', {}, 'Contents'), ' → «Read and write» e ', h('strong', {}, 'Issues'), ' → «Read and write». Il resto lascialo com\'è.'),
         h('li', {}, 'Premi «Generate token» e copia il codice che inizia con ', h('code', {}, 'github_pat_'), '. GitHub lo mostra una volta sola.'),
         h('li', {}, 'Nell\'app: Impostazioni → scrivi ', h('code', {}, repo), ', incolla il token, premi «Collega».')),

@@ -1,4 +1,4 @@
-// Salvataggio nel repository GitHub PRIVATO dei dati (es. lcponci/Spiccioli-dati).
+// Salvataggio nel repository GitHub PRIVATO dei dati (es. lcponci/Spese-dati).
 //
 // 1. Scarico l'elenco dei file e, solo per quelli cambiati, il contenuto.
 // 2. Riapplico le modifiche fatte su questo dispositivo e non ancora salvate.
@@ -184,7 +184,7 @@ export function leggiNomeRepository(testo) {
 export async function collega(testoRepo, token) {
   if (archivio.inProva()) throw new ErroreGithub('Sei nei dati di prova: esci dalla prova prima di collegare i dati veri.');
   const nome = leggiNomeRepository(testoRepo);
-  if (!nome) throw new ErroreGithub('Scrivi il repository nella forma «utente/nome», per esempio lcponci/Spiccioli-dati.');
+  if (!nome) throw new ErroreGithub('Scrivi il repository nella forma «utente/nome», per esempio lcponci/Spese-dati.');
   const t = (token || '').trim();
   if (!t) throw new ErroreGithub('Incolla il token.');
   const r = await github(`/repos/${encodeURIComponent(nome.proprietario)}/${encodeURIComponent(nome.repository)}`, { token: t });

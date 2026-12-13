@@ -1,6 +1,6 @@
-# Spiccioli – app (repository pubblico)
+# Spiccioli – app (repository pubblico `Spese`, pubblicato su lcponci.github.io/Spese/)
 
-Web app per i soldi dell'utente. Qui c'è **solo codice**: i dati veri stanno nel repository privato `Spiccioli-dati`
+Web app per i soldi dell'utente. Qui c'è **solo codice**: i dati veri stanno nel repository privato `Spese-dati`
 (cartella `../dati`). Non mettere mai qui dati veri, token o nomi reali presi dai dati.
 Rispondi in italiano, in modo semplice (l'utente è alle prime armi).
 

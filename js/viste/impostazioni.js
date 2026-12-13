@@ -85,7 +85,7 @@ function contenutoCollegamento(ridisegna) {
 }
 
 export function moduloCollegamento({ dopo = null } = {}) {
-  const repo = h('input', { type: 'text', placeholder: 'utente/Spiccioli-dati', autocapitalize: 'off', autocomplete: 'off', spellcheck: false, 'aria-label': 'Repository dei dati' });
+  const repo = h('input', { type: 'text', placeholder: 'utente/Spese-dati', autocapitalize: 'off', autocomplete: 'off', spellcheck: false, 'aria-label': 'Repository dei dati' });
   const token = h('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off', spellcheck: false, 'aria-label': 'Token' });
   const msg = h('p.errore', { role: 'alert' });
   const tasto = h('button.tasto.primario', { type: 'submit' }, 'Collega');
