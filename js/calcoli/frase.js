@@ -27,20 +27,32 @@ const PAROLE = {
 const SOTTO_PAROLE = { 'Hobby|Lego': 'lego', 'Hobby|Foto': 'foto pellicola rullino fotocamera obiettivo', 'Hobby|Musica': 'musica corde plettro spartito strumento' };
 
 const SIT = [
-  [/\b(sdebito|ridato|ridata|restituisco|ho restituito)\b\s*(?:a|ad|al|alla)?\s*/, 'Sdebito'],
+  // prima le frasi "al contrario": qualcuno presta o ridà a me
+  [/\b(mi ha prestato|mi hanno prestato|mi presta|mi ha anticipato|mi ha dato in prestito|prestito da|prestati da|prestato da)\b\s*(?:da|dal|dalla)?\s*/, 'Debito'],
+  [/\b(mi ha ridato|mi ha ridati|mi ha restituito|mi ha reso|mi ha ridato i soldi|ridati da|ridato da|restituiti da|restituito da|resi da)\b\s*(?:da|dal|dalla)?\s*/, 'Restituito'],
+  [/\b(sdebito|ridato|ridata|ridati|ridate|ho reso|reso|resi|restituisco|ho restituito|restituiti)\b\s*(?:a|ad|al|alla)?\s*/, 'Sdebito'],
   [/\b(debito|devo)\b\s*(?:a|ad|al|alla|con|verso)?\s*/, 'Debito'],
   [/\b(prestato|presto|prestito)\b\s*(?:a|ad|al|alla)?\s*/, 'Prestato'],
   [/\b(restituito|mi ha ridato|mi ha restituito|ridati da)\b\s*(?:da|dal|dalla)?\s*/, 'Restituito'],
   [/\b(pagato da|offerto da|me l'ha pagato|me l'ha offerto|offerto|pagato)\b\s*(?:da|dal|dalla)?\s*/, 'Pagato da altri'],
   [/\b(regalo da|regalato da|regalo di|regalo ricevuto da|mi ha regalato|regalato)\b\s*(?:da|dal|dalla)?\s*/, 'Regalo ricevuto'],
 ];
+// Entrate: parole che portano a una categoria di entrata (solo se la categoria esiste)
+const PAROLE_ENTRATE = {
+  'Lavoro': 'ripetizioni ripetizione stipendio lavoro lavoretto paga babysitter tirocinio',
+  'Famiglia': 'paghetta genitori famiglia mamma babbo',
+  'Borse di studio': 'borsa dsu',
+  'Regali in denaro': 'regalo regalati compleanno natale',
+};
 const PERSONE_COMUNI = { mamma: 'Mamma', mami: 'Mamma', babbo: 'Babbo', papa: 'Babbo', papà: 'Babbo', nonna: 'Nonna', nonno: 'Nonno', zia: 'Zia', zio: 'Zio' };
 const NUMERI = { un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10, venti: 20, trenta: 30, quaranta: 40, cinquanta: 50, cento: 100 };
 
 export function leggiFrase(testo, modello, { quando = oggi() } = {}) {
   const originale = String(testo || '').trim();
-  let s = ' ' + senzaAccenti(originale).toLowerCase().replace(/€/g, ' euro ').replace(/\s+/g, ' ') + ' ';
-  const r = { importo: null, tipo: 'Uscita', data: quando, esercente: '', categoria: '', sottocategoria: '', nome: '', metodo: '', conto: '', persona: '', situazione: '', dubbi: [] };
+  let s = ' ' + senzaAccenti(originale).toLowerCase().replace(/€/g, ' euro ')
+    .replace(/[;:!?"()]|,(?!\d)|(?<!\d),|\.(?!\d)/g, ' ') // punteggiatura (ma non la virgola dei decimali)
+    .replace(/\s+/g, ' ') + ' ';
+  const r = { importo: null, tipo: 'Uscita', data: quando, esercente: '', categoria: '', sottocategoria: '', nome: '', metodo: '', conto: '', persona: '', situazione: '', note: '', dubbi: [] };
   const togli = re => { s = s.replace(re, ' '); };
 
   // entrata?
@@ -118,6 +130,11 @@ export function leggiFrase(testo, modello, { quando = oggi() } = {}) {
   if (!r.persona) {
     for (const [k, v] of nomiPersone) if (new RegExp(`\\b${k}\\b`).test(s) && r.situazione) { r.persona = v; togli(new RegExp(`\\b(a |da |con )?${k}\\b`)); break; }
   }
+  // "con Luca" senza situazione: solo una nota (era con me), non un debito
+  if (!r.situazione) {
+    const mc = s.match(/\bcon ([a-z]+)\b/);
+    if (mc && nomiPersone.has(mc[1])) { r.note = `con ${nomiPersone.get(mc[1])}`; togli(mc[0]); }
+  }
   if (['Sdebito', 'Prestato', 'Restituito'].includes(r.situazione)) r.tipo = 'Trasferimento';
   if (r.situazione === 'Debito' && !r.categoria && /\b(prestato|prestito|soldi)\b/.test(originale.toLowerCase())) r.tipo = 'Trasferimento';
   if (['Debito', 'Pagato da altri', 'Regalo ricevuto'].includes(r.situazione) && r.tipo === 'Uscita') { r.conto = ''; r.metodo = r.metodo || 'Altro'; }
@@ -152,6 +169,11 @@ export function leggiFrase(testo, modello, { quando = oggi() } = {}) {
     const k = chiaveEsercente(c.nome), primo = k.split(' ')[0];
     if (new RegExp(`\\b${k}\\b`).test(s) || (primo.length >= 5 && new RegExp(`\\b${primo}\\b`).test(s))) { r.categoria = c.nome; s = s.replace(new RegExp(`\\b${k}\\b`), ' '); break; }
   }
+  if (!r.categoria && r.tipo === 'Entrata') {
+    const imparate = paroleImparate(modello, 'Entrata');
+    for (const p of rest()) { const x = imparate.get(p); if (x) { [r.categoria, r.sottocategoria] = x.split('|'); break; } }
+    if (!r.categoria) for (const [c, v] of Object.entries(PAROLE_ENTRATE)) if (elenco.some(e => e.nome === c) && rest().some(p => v.split(' ').includes(p))) { r.categoria = c; break; }
+  }
   if (!r.categoria && r.tipo !== 'Entrata') {
     // parole dello storico (nomi dei movimenti già segnati), poi il dizionario delle parole
     const imparate = paroleImparate(modello);
@@ -176,22 +198,25 @@ export function leggiFrase(testo, modello, { quando = oggi() } = {}) {
 
   // il resto è il nome
   const restoParole = rest().filter(p => !['a', 'al', 'alla', 'da', 'dal', 'dalla', 'di', 'per', 'il', 'la', 'lo', 'le', 'i', 'con', 'e', 'ho', 'speso', 'pagato', 'comprato', 'preso'].includes(p));
-  const nome = restoParole.join(' ').trim();
-  r.nome = nome ? nome[0].toUpperCase() + nome.slice(1) : (r.tipo === 'Trasferimento' && /prel/.test(originale.toLowerCase()) ? 'Prelievo' : r.esercente || r.sottocategoria || r.categoria || '');
+  const nome = restoParole.filter(p => !['mi', 'ha', 'hanno', 'soldi'].includes(p) || r.tipo !== 'Trasferimento').join(' ').trim();
+  const p = r.persona || 'qualcuno';
+  const nomeSit = r.tipo === 'Trasferimento' ? { Debito: `Prestito da ${p}`, Sdebito: `Ridati a ${p}`, Prestato: `Prestati a ${p}`, Restituito: `Ridati da ${p}` }[r.situazione] : '';
+  r.nome = nome ? nome[0].toUpperCase() + nome.slice(1) : (r.tipo === 'Trasferimento' && /prel/.test(originale.toLowerCase()) ? 'Prelievo' : nomeSit || r.esercente || r.sottocategoria || r.categoria || '');
   if (r.tipo === 'Trasferimento' && /prel/.test(originale.toLowerCase())) { r.conto = 'Intesa'; r.verso = 'Contanti'; r.metodo = 'Carta'; r.nome = r.nome || 'Prelievo'; }
   return r;
 }
 
 // Parole usate nei nomi dei movimenti → categoria più frequente ("pane" → Alimentari)
-let cacheParole = { versione: -1, mappa: null, modello: null };
-export function paroleImparate(modello) {
-  if (cacheParole.modello === modello && cacheParole.versione === modello.versione) return cacheParole.mappa;
+const cacheParole = new Map(); // tipo → { versione, mappa, modello }
+export function paroleImparate(modello, tipo = 'Uscita') {
+  const c0 = cacheParole.get(tipo);
+  if (c0 && c0.modello === modello && c0.versione === modello.versione) return c0.mappa;
   const conti = new Map();
   for (const m of modello.movimenti.values()) {
     const parti = m.righe.length ? m.righe : [m];
     for (const p of parti) {
       const cat = p.categoria || m.categoria;
-      if (!cat || m.tipo !== 'Uscita') continue;
+      if (!cat || m.tipo !== tipo) continue;
       for (const w of chiaveEsercente(p.nome).split(' ')) {
         if (w.length < 3) continue;
         const k = cat + '|' + (p.categoria ? p.sottocategoria || '' : p.sottocategoria || m.sottocategoria || '');
@@ -206,6 +231,6 @@ export function paroleImparate(modello) {
     const [k, n] = [...c.entries()].sort((a, b) => b[1] - a[1])[0];
     if (n >= 2 && n / tot >= 0.6) mappa.set(w, k);
   }
-  cacheParole = { versione: modello.versione, mappa, modello };
+  cacheParole.set(tipo, { versione: modello.versione, mappa, modello });
   return mappa;
 }

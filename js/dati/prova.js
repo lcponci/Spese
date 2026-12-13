@@ -56,7 +56,7 @@ export function generaProva({ fino = oggi() } = {}) {
     if (rnd() < 0.01) add({ data: d, tipo: 'Uscita', importo: euro(15, 40), nome: 'Regalo compleanno', esercente: uno(['Feltrinelli', 'Amazon', '']), categoria: 'Regali', ...carta });
     // mensili
     if (gm === 5) {
-      add({ data: d, tipo: 'Trasferimento', importo: uno([50, 50, 100]), nome: 'Prelievo', conto: 'Intesa', verso: 'Contanti', metodo: 'Carta', fonte: 'intesa' });
+      add({ data: d, tipo: 'Trasferimento', importo: uno([80, 100, 100]), nome: 'Prelievo', conto: 'Intesa', verso: 'Contanti', metodo: 'Carta', fonte: 'intesa' });
       add({ data: d, tipo: 'Uscita', importo: 10.99, nome: 'Spotify', esercente: 'Spotify', categoria: 'Svago e giochi', ricorrenza: 'spotify', ...carta, fonte: 'intesa' });
       add({ data: d, tipo: 'Uscita', importo: 0.99, nome: 'iCloud', esercente: 'iCloud', categoria: 'Informatica', ricorrenza: 'icloud', ...carta, fonte: 'intesa' });
       if (d < '2026-06-01') add({ data: d, tipo: 'Uscita', importo: 6.99, nome: 'Netflix', esercente: 'Netflix', categoria: 'Svago e giochi', ricorrenza: 'netflix', ...carta, fonte: 'intesa' });

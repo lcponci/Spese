@@ -82,6 +82,13 @@ f('+200 paghetta', '', { importo: 200, tipo: 'Entrata' });
 f('prelievo 50', '', { importo: 50, tipo: 'Trasferimento', verso: 'Contanti' });
 f('8,90 farmacia carta', '', { importo: 8.9, categoria: 'Salute', metodo: 'Carta', conto: 'Intesa' });
 f('15 libro feltrinelli lunedì', '', { importo: 15, esercente: 'Feltrinelli', categoria: 'Università e studio', data: '2026-12-07' });
+f('mamma mi ha prestato 50 euro', '(qualcuno presta a me = debito)', { importo: 50, persona: 'Mamma', situazione: 'Debito', tipo: 'Trasferimento', nome: 'Prestito da Mamma' });
+f('ridati 30 a Luca', '', { importo: 30, persona: 'Luca', situazione: 'Sdebito', tipo: 'Trasferimento' });
+f('Luca mi ha ridato 15 euro', '', { importo: 15, persona: 'Luca', situazione: 'Restituito', tipo: 'Trasferimento' });
+f('entrata 300 ripetizioni', '', { importo: 300, tipo: 'Entrata', categoria: 'Lavoro' });
+f('4 euro e 50 alla Coop, pane', '(punteggiatura)', { importo: 4.5, esercente: 'Coop', nome: 'Pane' });
+f('12 euro pizza con Luca ieri carta', '(con = solo nota)', { importo: 12, situazione: '', persona: '', note: 'con Luca', nome: 'Pizza', metodo: 'Carta' });
+f('20 benzina pagato da babbo', '', { categoria: 'Trasporti', situazione: 'Pagato da altri', persona: 'Babbo', conto: '' });
 
 // ---------------------------------------------------------------- scontrino
 const sc = leggiScontrino(`COOP.FI

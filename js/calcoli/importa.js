@@ -200,7 +200,7 @@ export function operazioni(analisi, modello, { impara = true } = {}) {
     if (mov.tipo === 'Trasferimento') mov.categoria = '';
     ops.push({ t: 'mov', v: mov });
     if (mov.ricorrenza) usati.add(mov.ricorrenza);
-    if (!impara || p.banca == null) continue;
+    if (!impara || p.banca == null || p.nonImparare) continue;
     const cambiato = ['esercente', 'categoria', 'sottocategoria', 'tipo', 'persona', 'situazione'].some(k => (p.originale?.[k] || '') !== (mov[k] || ''));
     if (!(cambiato || !p.certo) || ['Trasferimento'].includes(mov.tipo) && !mov.persona) continue;
     const bon = /BONIFIC|GIROCONTO|ISTANTANEO|SEPA/.test(M(p.banca.testo));

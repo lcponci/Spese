@@ -30,12 +30,15 @@ export const CAMPI_NOTION = Object.keys(COLONNE);
 const PERSONE = { mamma: 'Mamma', mami: 'Mamma', madre: 'Mamma', babbo: 'Babbo', papa: 'Babbo', padre: 'Babbo', nonna: 'Nonna', nonno: 'Nonno' };
 export const personaDa = s => { const k = n(s); return PERSONE[k] || (k ? titolo(s.trim()) : ''); };
 
-export function analizzaNotion(testo, modello) {
-  const { colonne, righe } = leggiCsv(testo);
+// colonneScelte: { campo: nome della colonna } per correggere quelle trovate da sola
+export function analizzaNotion(testo, modello, { colonneScelte = null } = {}) {
+  const { colonne, righe } = leggiCsv(testo.replace(/^\uFEFF/, ''));
   if (!colonne.length) throw new Error('Il file è vuoto o non è un CSV.');
   const col = {};
   const libere = new Set(colonne);
+  if (colonneScelte) for (const [campo, c] of Object.entries(colonneScelte)) if (c && colonne.includes(c)) { col[campo] = c; libere.delete(c); }
   for (const campo of CAMPI_NOTION) {
+    if (colonneScelte && campo in colonneScelte) continue;
     for (const re of COLONNE[campo]) {
       const c = colonne.find(x => libere.has(x) && re.test(n(x)));
       if (c) { col[campo] = c; libere.delete(c); break; }
