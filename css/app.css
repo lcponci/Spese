@@ -118,7 +118,7 @@ ul, ol { padding-left: 1.3em; }
 @keyframes pulsa { 50% { opacity: 0.3; } }
 
 main { display: block; padding: 12px 12px calc(var(--menu-basso) + env(safe-area-inset-bottom) + 24px); max-width: 1220px; margin: 0 auto; outline: none; }
-.pagina { animation: entra 0.18s ease-out; }
+.pagina.entra { animation: entra 0.18s ease-out; }
 @keyframes entra { from { opacity: 0; transform: translateY(4px); } }
 
 .menu-lato { display: none; }
@@ -339,7 +339,9 @@ a.mini:hover { border-color: var(--superficie-3); }
 .torta-e-legenda { display: grid; gap: 14px; align-items: center; }
 .torta-box { display: flex; justify-content: center; }
 .torta { width: 100%; max-width: 230px; height: auto; overflow: visible; }
-@media (min-width: 560px) { .torta-e-legenda { grid-template-columns: 210px minmax(0, 1fr); } }
+/* torta accanto all'elenco solo se la scheda è larga abbastanza (non lo schermo: sul PC la scheda sta in una colonna) */
+.contenitore { container-type: inline-size; }
+@container (min-width: 520px) { .torta-e-legenda { grid-template-columns: 200px minmax(0, 1fr); } }
 .fetta { cursor: pointer; transition: opacity 0.12s; }
 .torta:hover .fetta:not(:hover) { opacity: 0.75; }
 .fetta:focus-visible { outline: none; stroke: var(--testo); stroke-width: 3; }
@@ -472,7 +474,7 @@ div.abb { cursor: default; }
   .tasti-alto { grid-area: alto; }
   .tastierino { grid-area: num; }
   .griglia-cat, .sotto-scelta { grid-area: cat; }
-  .griglia-cat { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .griglia-cat { grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); }
   .cat { min-height: 84px; }
   .cat-nome { font-size: 0.82rem; }
 }
@@ -551,3 +553,15 @@ label.tasto { position: relative; }
   .menu-basso, .menu-lato, .testa, .riga-tasti, .barra-periodo .segmenti { display: none !important; }
   body { display: block; background: #fff; }
 }
+
+/* scelta del tipo nel modulo: occupa tutta la riga */
+.modulo > .segmenti { display: flex; }
+.modulo > .segmenti button { flex: 1; padding: 6px 4px; font-size: 0.86rem; }
+
+/* storico di una persona: importo e saldo uno sotto l'altro */
+.storico .mov-importo { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.storico .mov-importo small { font-weight: 400; font-size: 0.78rem; }
+
+/* riga Oggi · Altro giorno · Contanti · Dettagli: deve stare su una riga anche sul telefono */
+.tasti-alto .chips { gap: 5px; }
+.tasti-alto .chips .chip { padding: 5px 9px; font-size: 0.84rem; }

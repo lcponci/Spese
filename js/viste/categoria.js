@@ -33,7 +33,12 @@ export function vista(main, [nome, sotto]) {
     const testo = p.tipo === 'mese'
       ? `Media dei ${media.mesi} mesi prima: ${euro(media.media)}`
       : `Qui in media ${euro(alMese)} al mese · prima ${euro(media.media)}`;
-    confronto = h('p.confronto', {}, testo, diff != null && Number.isFinite(diff) ? h('span.variazione.' + (diff > 0.05 ? 'su' : diff < -0.05 ? 'giu' : 'pari'), {}, diff > 0.05 ? ` ▲ ${percento(diff)} in più` : diff < -0.05 ? ` ▼ ${percento(-diff)} in meno` : ' ≈ come al solito') : null);
+    // mese in corso: non lo confronto con mesi interi (sembrerebbe sempre «molto meno»), dico a che punto siamo
+    const inCorso = p.tipo === 'mese' && limiti(p).da <= oggi() && limiti(p).a >= oggi();
+    const giorno = Number(oggi().slice(8, 10)), giorniMese = Number(limiti(p).a.slice(8, 10));
+    confronto = h('p.confronto', {}, testo,
+      inCorso ? h('span', {}, ` · il mese è a ${giorno} giorni su ${giorniMese}`, media.media ? ` (finora ${percento(totale / media.media)} della media)` : '')
+        : diff != null && Number.isFinite(diff) ? h('span.variazione.' + (diff > 0.05 ? 'su' : diff < -0.05 ? 'giu' : 'pari'), {}, diff > 0.05 ? ` ▲ ${percento(diff)} in più` : diff < -0.05 ? ` ▼ ${percento(-diff)} in meno` : ' ≈ come al solito') : null);
   }
 
   // andamento: 12 mesi fino alla fine del periodo

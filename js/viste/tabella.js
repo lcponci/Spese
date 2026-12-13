@@ -1,6 +1,6 @@
 // Archivio: tutti i movimenti, con ricerca e filtri, ed esportazione in Excel o CSV.
 
-import { h, euro, selettore, plurale } from '../ui.js';
+import { h, euro, selettore, plurale, sostituisci } from '../ui.js';
 import { testoData } from '../calcoli/date.js';
 import { TIPI } from '../calcoli/modello.js';
 import { senzaAccenti } from '../calcoli/esercenti.js';
@@ -47,7 +47,7 @@ export function vista(main, _p, query) {
     const entrate = arrotonda(lista.filter(x => x.tipo === 'Entrata').reduce((s, x) => s + x.importo, 0));
     const largo = matchMedia('(min-width: 900px)').matches;
     const visibili = lista.slice(0, quanti);
-    risultati.replaceChildren(
+    sostituisci(risultati, 
       h('p.tenue', {}, `${plurale(lista.length, 'movimento', 'movimenti')} · uscite ${euro(uscite)} · entrate ${euro(entrate)}`),
       lista.length ? (largo ? tabella(visibili, cats) : h('ul.movimenti', {}, visibili.map(x => rigaMovimento(x, { mostraData: true })))) : h('p.tenue', {}, 'Nessun movimento con questi filtri.'),
       lista.length > quanti ? h('button.tasto', { type: 'button', onclick: () => { quanti += 200; disegna(); } }, `Mostra altri (${lista.length - quanti})`) : null,

@@ -2,7 +2,7 @@
 // Il periodo riparte dal mese in corso a ogni apertura dell'app; l'interruttore invece si ricorda.
 
 import { oggi, mese } from './calcoli/date.js';
-import { h, segmenti } from './ui.js';
+import { h, segmenti, sostituisci } from './ui.js';
 import { nomePeriodo, spostaPeriodo, limiti } from './calcoli/date.js';
 
 const K = 'spiccioli.vista';
@@ -37,7 +37,7 @@ export function barraPeriodo({ conModo = true } = {}) {
     barra.dataset.disegnata = '1';
     const p = periodo;
     const titolo = h('button.periodo-nome', { type: 'button', onclick: () => scegliDate(barra), 'aria-label': 'Scegli il periodo' }, nomePeriodo(p));
-    barra.replaceChildren(
+    sostituisci(barra, 
       h('div.periodo-scorri', {},
         h('button.icona-tasto', { type: 'button', 'aria-label': 'Periodo precedente', onclick: () => impostaPeriodo(spostaPeriodo(p, -1)), disabled: p.tipo === 'tutto' }, '‹'),
         titolo,

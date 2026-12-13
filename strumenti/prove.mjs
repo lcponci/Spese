@@ -160,7 +160,17 @@ uguale(conv.movimenti.map(x => [x.tipo, x.categoria, x.sottocategoria, x.metodo,
   ['Uscita', 'Banca e commissioni', '', '', '', '', '', ''], ['Trasferimento', '', '', 'Contanti', 'Sdebito', 'Babbo', '', ''],
   ['Uscita', 'Svago e giochi', '', 'Carta', '', '', '', 'ric'], ['Uscita', 'Svago e giochi', '', 'Carta', '', '', '', 'ric']], 'conversione Notion');
 uguale(conv.abbonamenti.map(a => [a.nome, a.frequenza]), [['Spotify', 'mensile']], 'abbonamento da Notion');
+{ // con uno Spotify già nell'app: nessun abbonamento nuovo, i movimenti si collegano a quello
+  const mp2 = leggiModello(generaProva().files);
+  const c3 = convertiNotion(analizzaNotion(notionCsv.replace(/December/g, 'March'), mp2), mp2);
+  uguale([c3.abbonamenti.length, [...new Set(c3.movimenti.filter(x => x.ricorrenza).map(x => x.ricorrenza))]], [0, [mp2.ricorrenti.find(r => r.nome === 'Spotify').id]], 'Notion non doppia gli abbonamenti');
+}
 vero(conv.movimenti.find(x => x.nome === 'Spesa Coop').esercente === 'Coop', 'esercente dal nome');
+const conv2 = convertiNotion(analizzaNotion(`Nome,Data,Importo,Categoria,Tipo
+Paghetta,"December 1, 2026",€100,,Entrata
+Vinted,"December 2, 2026",€15,,Entrata
+Boh,"December 3, 2026",€5,,Uscita`, mn), mn);
+uguale(conv2.movimenti.map(x => [x.nome, x.categoria, Boolean(x.controllare)]), [['Paghetta', 'Famiglia', false], ['Vinted', 'Altre entrate', true], ['Boh', 'Altro', true]], 'Notion senza categoria');
 
 // ---------------------------------------------------------------- dati di prova
 const vp = voci(mp);

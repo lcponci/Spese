@@ -70,8 +70,13 @@ export function indovinaEsercente(testo) {
   if (m) t = m[1];
   m = t.match(/PAYPAL\s*\*\s*([A-Z0-9][A-Z0-9 .&'-]+)/);
   if (m) t = m[1];
-  m = t.match(/\b(?:A FAVORE DI|BENEFICIARIO|ORDINANTE|DA|DISPOSTO DA)\s*:?\s+([A-Z][A-Z .'-]+?)(?:\s+(?:IBAN|CAUSALE|NOTE|INFO|COD|BIC|PER)\b|$)/);
-  if (m && /BONIFICO|GIROCONTO|ISTANTANEO/.test(maiuscolo(testo))) t = m[1];
+  if (/BONIFICO|GIROCONTO|ISTANTANEO/.test(maiuscolo(testo))) {
+    // bonifico: il nome di chi manda o riceve (le prime due parole: dopo di solito c'è la causale)
+    const u = t.replace(/\bA (?:VOSTRO|VS\.?) (?:FAVORE|CARICO)\b/g, ' ');
+    m = u.match(/\b(?:A FAVORE DI|BENEFICIARIO|ORDINANTE|DISPOSTO DA|DISPOSTO A)\s*:?\s+([A-Z][A-Z .'-]+?)(?:\s+(?:IBAN|CAUSALE|NOTE|INFO|COD|BIC|PER|RIF)\b|$)/)
+      || u.match(/\b(?:DA|A)\s+([A-Z][A-Z .'-]+?)(?:\s+(?:IBAN|CAUSALE|NOTE|INFO|COD|BIC|PER|RIF)\b|$)/);
+    if (m) t = m[1].split(/\s+/).filter(p => !RUMORE.has(p)).slice(0, 2).join(' ');
+  }
   t = t.replace(/\d{1,2}[/.-]\d{1,2}([/.-]\d{2,4})?/g, ' ')       // date
     .replace(/\b\d{1,2}[:.]\d{2}\b/g, ' ')                         // ore
     .replace(/\b[X*]{2,}\S*/g, ' ')                                // numeri di carta nascosti

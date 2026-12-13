@@ -16,6 +16,8 @@ export function h(tag, attr = {}, ...figli) {
   aggiungi(el, figli);
   return el;
 }
+// Sostituisce il contenuto di un elemento (saltando i pezzi vuoti: null, false, '')
+export function sostituisci(el, ...figli) { el.replaceChildren(); aggiungi(el, figli); return el; }
 function aggiungi(el, figli) {
   for (const f of figli.flat(Infinity)) {
     if (f == null || f === false || f === '') continue;

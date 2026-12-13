@@ -1,7 +1,7 @@
 // Importa: l'estratto conto di Intesa (Excel/CSV) e lo storico di Notion (CSV).
 // Prima si vede un'anteprima: cosa è stato riconosciuto, cosa c'era già, e solo i movimenti dubbi da controllare.
 
-import { h, euro, notifica, segmenti, selettore, plurale, vai, pallino } from '../ui.js';
+import { h, euro, notifica, segmenti, selettore, plurale, vai, pallino, sostituisci } from '../ui.js';
 import { testoData } from '../calcoli/date.js';
 import { METODI, SITUAZIONI, TIPI } from '../calcoli/modello.js';
 import { idDaNome } from '../calcoli/categorie.js';
@@ -40,7 +40,7 @@ function sceltaFile({ accetta, testo, onfile }) {
 
 function intesa() {
   const box = h('div.importa');
-  const ridisegna = () => box.replaceChildren(...contenutoIntesa(ridisegna));
+  const ridisegna = () => sostituisci(box, contenutoIntesa(ridisegna));
   ridisegna();
   return box;
 }
@@ -101,7 +101,7 @@ function contenutoIntesa(ridisegna) {
     amano.length ? scheda(`Già segnati a mano (${amano.length})`,
       h('p.tenue', {}, 'Li avevi già segnati tu (o venivano da Notion): non li aggiungo di nuovo, li collego solo alla riga della banca. Se invece sono due spese diverse, dimmelo.'),
       h('ul.proposte', {}, amano.map(p => h('li.proposta', {},
-        h('div.proposta-banca', {}, testoData(p.banca.data, { anno: true }), ' · ', h('code', {}, p.banca.testo), h('strong.num', {}, euro(p.banca.importo))),
+        h('div.proposta-banca', {}, testoData(p.banca.data, { anno: true }), ' · ', h('code', {}, p.banca.testo), h('strong.num', {}, (p.banca.importo < 0 ? '−' : '+') + euro(Math.abs(p.banca.importo)))),
         h('div.proposta-esistente', {}, '↔ ', h('strong', {}, p.esistente.nome), ` del ${testoData(p.esistente.data)} (${euro(p.esistente.importo)})`),
         h('button.collegamento', { type: 'button', onclick: () => { p.stato = 'nuovo'; p.certo = false; p.includi = true; p.esistente = null; p.perche = 'hai detto che è una spesa diversa'; ridisegna(); } }, 'Sono due spese diverse'))))) : null,
 
@@ -115,7 +115,7 @@ function contenutoIntesa(ridisegna) {
       h('ul', {}, nuoviAbb.map(ab => h('li', {}, h('strong', {}, ab.nome), ` · ${euro(Number(ab.importo))} · ${ab.frequenza}`)))) : null,
 
     h('div.barra-conferma', {},
-      senzaCategoria ? h('p.tenue', {}, `${plurale(senzaCategoria, 'movimento resta', 'movimenti restano')} senza categoria: li metto in «Altro» e li segno «da controllare».`) : null,
+      senzaCategoria ? h('p.tenue', {}, senzaCategoria === 1 ? '1 movimento resta senza categoria: lo metto in «Altro» e lo segno «da controllare».' : `${senzaCategoria} movimenti restano senza categoria: li metto in «Altro» e li segno «da controllare».`) : null,
       h('button.tasto.primario.grande', { type: 'button', disabled: !daImportare.length, onclick: () => importaBanca(ridisegna) },
         daImportare.length ? `Importa ${plurale(daImportare.filter(p => p.stato === 'nuovo').length, 'movimento', 'movimenti')}` : 'Niente di nuovo da importare')),
   ];
@@ -201,7 +201,7 @@ const NOMI_CAMPI = { nome: 'Nome', data: 'Data', importo: 'Importo', categoria: 
 
 function notion() {
   const box = h('div.importa');
-  const ridisegna = () => box.replaceChildren(...contenutoNotion(ridisegna));
+  const ridisegna = () => sostituisci(box, contenutoNotion(ridisegna));
   ridisegna();
   return box;
 }

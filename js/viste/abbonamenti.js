@@ -19,7 +19,8 @@ export function vista(main) {
     pallino(cats.colore(a.r.categoria), cats.icona(a.r.categoria, a.r.sottocategoria)),
     h('span.abb-testo', {}, h('span.abb-nome', {}, a.r.nome, a.r.origine === 'auto' ? h('span.etichetta', { title: 'Riconosciuto in automatico' }, 'auto') : null),
       h('span.abb-sotto', {}, `${euro(a.importo)} ${FREQUENZE[a.r.frequenza]?.nome || a.r.frequenza}`,
-        a.attivo && a.prossimo ? h('span' + (a.ritardo ? '.ritardo' : ''), {}, ` · ${a.ritardo ? 'atteso' : 'prossimo'} ${testoRelativo(a.prossimo)}${a.ritardo ? ', non ancora visto' : ''}`) : null,
+        a.attivo && a.fermo ? h('span.ritardo', {}, ` · nessun addebito dal ${testoData(a.ultimo.data, { anno: true })}: l'hai disdetto? Toccalo per disattivarlo`)
+          : a.attivo && a.prossimo ? h('span' + (a.ritardo ? '.ritardo' : ''), {}, ` · ${a.ritardo ? 'atteso' : 'prossimo'} ${testoRelativo(a.prossimo)}${a.ritardo ? ', non ancora visto' : ''}`) : null,
         !a.attivo ? ' · disattivato' : '')),
     h('span.abb-mese', {}, a.attivo ? [euro(a.alMese), h('small', {}, '/mese')] : '—')));
 

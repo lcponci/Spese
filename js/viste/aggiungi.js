@@ -3,7 +3,7 @@
 //  2. Frase: "4,50 coop pane" → anteprima → conferma.
 //  3. Scontrino: foto (lettura del testo nel browser) o testo incollato; e gli scontrini arrivati dall'iPhone.
 
-import { h, euro, notifica, vai, segmenti, pallino } from '../ui.js';
+import { h, euro, notifica, vai, segmenti, pallino, sostituisci } from '../ui.js';
 import { oggi, piuGiorni, testoData } from '../calcoli/date.js';
 import { nuovoMovimento } from '../calcoli/modello.js';
 import { leggiFrase } from '../calcoli/frase.js';
@@ -22,7 +22,7 @@ export function vista(main, [modo = 'tasti']) {
     h('div.aggiungi-testa', {},
       h('h1.nascosto-visivo', {}, 'Aggiungi una spesa'),
       segmenti(modo, schede.map(([k, t]) => [k, k === 'scontrino' && n ? `${t} (${n})` : t]), v => vai('#/aggiungi/' + v), { etichetta: 'Come vuoi aggiungerla' }),
-      RAPIDA ? h('a.collegamento', { href: 'index.html#/' }, 'Apri Spiccioli ›') : null),
+      RAPIDA ? h('a.collegamento', { href: 'index.html#/', title: 'Apri Spiccioli' }, '🏠 App ›') : null),
     modo === 'frase' ? frase() : modo === 'scontrino' ? scontrino() : tasti());
 }
 
@@ -103,9 +103,9 @@ function tasti() {
         display,
         h('div.chips', {},
           h('button.chip', { type: 'button', onclick: () => { st.data = st.data === oggi() ? piuGiorni(oggi(), -1) : oggi(); disegna(); }, title: 'Tocca per passare da oggi a ieri' }, '📅 ' + dataTesto),
-          h('label.chip', {}, '…', inputData),
+          h('label.chip', { title: 'Scegli un altro giorno dal calendario' }, 'Altro giorno', inputData),
           h('button.chip', { type: 'button', onclick: () => { st.metodo = st.metodo === 'Contanti' ? 'Carta' : 'Contanti'; disegna(); }, title: 'Tocca per cambiare' }, st.metodo === 'Contanti' ? '💶 Contanti' : '💳 Carta'),
-          h('button.chip', { type: 'button', onclick: dettagli }, '✎ Dettagli')),
+          h('button.chip', { type: 'button', onclick: dettagli }, 'Dettagli…')),
         st.tipo === 'Uscita' && esercenti.length ? h('div.esercenti-rapidi', { role: 'group', 'aria-label': 'Esercenti più usati' },
           esercenti.map(e => h('button.chip' + (st.esercente === e.nome ? '.scelto' : ''), { type: 'button', 'aria-pressed': String(st.esercente === e.nome), onclick: () => { st.esercente = st.esercente === e.nome ? '' : e.nome; st.sotto = null; disegna(); } }, e.nome))) : null),
       st.sotto ? h('div.sotto-scelta', {},
@@ -146,7 +146,7 @@ function frase() {
     const t = campo.value.trim();
     if (!t) { r = null; anteprima.replaceChildren(esempi()); return; }
     r = leggiFrase(t, archivio.modello());
-    anteprima.replaceChildren(schedaAnteprima(r));
+    anteprima.replaceChildren(schedaAnteprima(r, daFrase()));
   };
   const daFrase = () => nuovoMovimento({
     ...r, importo: r.importo || 0, fonte: 'frase',
@@ -180,7 +180,8 @@ function esempi() {
     h('ul', {}, ['4,50 coop pane', '12 lego ieri', '30 pizza debito mamma', 'prestato 20 a luca', '8,90 farmacia carta', '+40 ripetizioni', 'prelievo 50', '15 libro feltrinelli lunedì'].map(t => h('li', {}, h('code', {}, t)))));
 }
 
-function schedaAnteprima(r) {
+// r = cosa ho capito dalla frase, m = il movimento che verrà salvato (con conto e metodo già decisi)
+function schedaAnteprima(r, m) {
   const cats = categorie();
   const dubbio = k => r.dubbi.includes(k);
   const voce = (k, v, d = false) => h('div.ant-voce' + (d ? '.dubbio' : ''), {}, h('span.ant-nome', {}, k), h('span.ant-valore', {}, v || '—'));
@@ -191,9 +192,10 @@ function schedaAnteprima(r) {
       h('span.ant-importo', {}, r.importo != null ? (r.tipo === 'Entrata' ? '+' : '') + euro(r.importo) : '? €')),
     h('div.ant-griglia', {},
       voce('Tipo', r.tipo), voce('Data', testoData(r.data, { giorno: true })),
-      r.tipo !== 'Trasferimento' ? voce('Categoria', r.categoria ? `${r.categoria}${r.sottocategoria ? ' › ' + r.sottocategoria : ''}` : 'non capita', dubbio('categoria')) : voce('Verso', r.verso || '—'),
-      voce('Esercente', r.esercente),
-      voce('Metodo', r.metodo || (r.conto === '' && r.situazione ? '—' : 'Contanti (predefinito)')),
+      r.tipo !== 'Trasferimento' ? voce('Categoria', r.categoria ? `${r.categoria}${r.sottocategoria ? ' › ' + r.sottocategoria : ''}` : 'non capita', dubbio('categoria'))
+        : m.verso ? voce('Soldi', `da ${m.conto} a ${m.verso}`) : voce('Soldi', m.conto === 'Contanti' ? 'in contanti' + (r.conto ? '' : ' (predefinito)') : 'sul conto Intesa'),
+      r.tipo !== 'Trasferimento' ? voce('Esercente', r.esercente) : null,
+      r.tipo !== 'Trasferimento' ? voce('Pagato con', m.conto === '' ? 'non con soldi miei' : m.metodo + (r.metodo ? '' : ' (predefinito)')) : null,
       r.situazione || r.persona ? voce('Persona', descriviSituazione(r.situazione, r.persona)) : null),
     r.dubbi.length ? h('p.tenue', {}, `Non ho capito: ${r.dubbi.join(', ')}. Premendo Conferma potrai completarlo.`) : null);
 }
@@ -217,7 +219,7 @@ function scontrino() {
       e.target.value = '';
     } });
     const incolla = h('textarea', { rows: 5, placeholder: 'Incolla qui il testo dello scontrino (sull\'iPhone: apri la foto, tieni premuto sul testo, «Seleziona tutto», «Copia»).' });
-    box.replaceChildren(
+    sostituisci(box,
       attesa.length ? scheda(`Arrivati dall'iPhone (${attesa.length})`, h('ul.scontrini', {}, attesa.map(sc => h('li', {}, h('div.sc-riga', {},
         h('div', {}, h('strong', {}, sc.proposta.esercente || 'Scontrino'), h('p.tenue', {}, `${sc.proposta.importo != null ? euro(sc.proposta.importo) : '? €'} · ${testoData(sc.proposta.data)} · mandato il ${testoData(sc.quando)}`)),
         h('div.riga-tasti', {},

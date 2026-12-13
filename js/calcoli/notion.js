@@ -6,11 +6,12 @@
 //   «Scuola»/«Cancelleria» → Università e studio · «Lego» → Hobby › Lego · Tipo «Abbonamento» → uscita ricorrente
 
 import { leggiCsv, numero } from '../formati/csv.js';
-import { leggiData } from './date.js';
+import { leggiData, oggi, giorniTra } from './date.js';
 import { nuovoMovimento } from './modello.js';
 import { indiceCategorie } from './categorie.js';
 import { senzaAccenti, titolo, DIZIONARIO, chiaveEsercente } from './esercenti.js';
-import { frequenzaDa } from './ricorrenti.js';
+import { frequenzaDa, FREQUENZE } from './ricorrenti.js';
+import { PAROLE_ENTRATE } from './frase.js';
 
 const n = s => senzaAccenti(s).toLowerCase().replace(/\s+/g, ' ').trim();
 const COLONNE = {
@@ -162,6 +163,12 @@ export function convertiNotion(analisi, modello) {
       if (m.tipo === 'Entrata' || !m.categoria || indiceCategorie(modello.categorie).info(m.categoria).tipo === 'entrata') { m.tipo = 'Entrata'; m.categoria = m.categoria && indiceCategorie(modello.categorie).info(m.categoria).tipo === 'entrata' ? m.categoria : 'Regali in denaro'; }
       else { m.tipo = 'Uscita'; m.conto = ''; }
     }
+    // senza categoria: le entrate dalle parole del nome (paghetta → Famiglia), il resto in «Altro» da controllare
+    if (!m.categoria && m.tipo === 'Entrata') {
+      const parole = testo.split(/[^a-z0-9]+/);
+      const c = Object.entries(PAROLE_ENTRATE).find(([nomeCat, v]) => modello.categorie.some(x => x.nome === nomeCat) && parole.some(w => v.split(' ').includes(w)));
+      if (c) m.categoria = c[0]; else { m.categoria = 'Altre entrate'; m.controllare = true; }
+    } else if (!m.categoria && ['Uscita', 'Rimborso'].includes(m.tipo)) { m.categoria = 'Altro'; m.controllare = true; }
     if (m.tipo === 'Trasferimento' && !m.verso && !m.situazione) m.controllare = true;
     if (m.situazione && !m.persona && !['Pagato da altri', 'Regalo ricevuto'].includes(m.situazione)) m.controllare = true;
     // esercente dal nome, se è uno conosciuto ("Spesa Coop" → Coop)
@@ -185,11 +192,18 @@ export function convertiNotion(analisi, modello) {
   for (const [chiave, lista] of ricorrenti) {
     lista.sort((a, b) => (a.data < b.data ? -1 : 1));
     const ultimo = lista[lista.length - 1];
+    // se nell'app c'è già un abbonamento dello stesso esercente, collego i movimenti a quello (niente doppioni)
+    const esistente = modello.ricorrenti.find(r => chiaveEsercente(r.esercente || r.nome) === chiave);
+    if (esistente) { for (const m of lista) m.ricorrenza = esistente.id; continue; }
     const id = 'r' + chiave.replace(/\s+/g, '-').slice(0, 20);
+    const frequenza = frequenzaDa(lista.map(m => m.data)) || 'mensile';
+    const periodo = FREQUENZE[frequenza].giorni || FREQUENZE[frequenza].mesi * 30.5;
+    const finito = giorniTra(ultimo.data, oggi()) > 2.5 * periodo;   // nessun addebito da tempo: lo importo già disattivato
     abbonamenti.push({
       id, nome: ultimo.esercente || ultimo.nome, esercente: ultimo.esercente || ultimo.nome, importo: ultimo.importo.toFixed(2),
-      frequenza: frequenzaDa(lista.map(m => m.data)) || (lista.length === 1 ? 'mensile' : 'mensile'), prossimo: '', categoria: ultimo.categoria,
-      sottocategoria: ultimo.sottocategoria, conto: ultimo.conto, metodo: ultimo.metodo, attivo: 'sì', origine: 'notion', cerca: '', note: '',
+      frequenza, prossimo: '', categoria: ultimo.categoria,
+      sottocategoria: ultimo.sottocategoria, conto: ultimo.conto, metodo: ultimo.metodo, attivo: finito ? 'no' : 'sì', origine: 'notion', cerca: '',
+      note: finito ? `Ultimo addebito su Notion: ${ultimo.data}` : '',
     });
     for (const m of lista) m.ricorrenza = id;
   }

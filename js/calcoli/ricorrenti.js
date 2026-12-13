@@ -53,6 +53,9 @@ export function abbonamenti(modello, quando = oggi()) {
       const dopoUltimo = avanza(ultimo.data, r.frequenza);
       if (!prossimo || prossimo <= ultimo.data) prossimo = dopoUltimo;
     }
+    // fermo: nessun addebito da più di 2 volte e mezza il periodo (forse disdetto)
+    const periodo = FREQUENZE[r.frequenza] ? (FREQUENZE[r.frequenza].giorni || FREQUENZE[r.frequenza].mesi * 30.5) : 30.5;
+    const fermo = Boolean(ultimo && r.attivo !== 'no' && giorniTra(ultimo.data, quando) > 2.5 * periodo);
     let ritardo = false;
     if (prossimo && prossimo < quando) {
       // addebito atteso ma non ancora visto: se è passato da poco lo segnalo, poi passo al successivo
@@ -61,7 +64,7 @@ export function abbonamenti(modello, quando = oggi()) {
     }
     const attivo = r.attivo !== 'no';
     return {
-      r, movimenti: movs, ultimo, importo, prossimo, ritardo, attivo,
+      r, movimenti: movs, ultimo, importo, prossimo, ritardo, attivo, fermo,
       alMese: attivo ? alMese(importo, r.frequenza) : 0,
       allAnno: attivo ? arrotonda(alMese(importo, r.frequenza) * 12) : 0,
       giorni: prossimo ? giorniTra(quando, prossimo) : null,
@@ -75,19 +78,18 @@ export function totaleAbbonamenti(lista) {
 }
 
 // Indovina la frequenza da una serie di date (dalla più vecchia)
-export function frequenzaDa(date) {
+// severo: quasi tutti gli intervalli devono essere regolari (per proporre un abbonamento da solo)
+const INTERVALLI = [['settimanale', 6, 8], ['mensile', 26, 35], ['bimestrale', 55, 66], ['trimestrale', 85, 97], ['semestrale', 175, 190], ['annuale', 350, 380]];
+export function frequenzaDa(date, { severo = false } = {}) {
   if (date.length < 2) return null;
   const salti = [];
   for (let i = 1; i < date.length; i++) salti.push(giorniTra(date[i - 1], date[i]));
-  salti.sort((a, b) => a - b);
-  const mediano = salti[Math.floor(salti.length / 2)];
-  if (mediano >= 6 && mediano <= 8) return 'settimanale';
-  if (mediano >= 26 && mediano <= 35) return 'mensile';
-  if (mediano >= 55 && mediano <= 66) return 'bimestrale';
-  if (mediano >= 85 && mediano <= 97) return 'trimestrale';
-  if (mediano >= 175 && mediano <= 190) return 'semestrale';
-  if (mediano >= 350 && mediano <= 380) return 'annuale';
-  return null;
+  const ordinati = [...salti].sort((a, b) => a - b);
+  const mediano = ordinati[Math.floor(ordinati.length / 2)];
+  const f = INTERVALLI.find(([, da, a]) => mediano >= da && mediano <= a);
+  if (!f) return null;
+  if (severo && salti.filter(g => g >= f[1] && g <= f[2]).length / salti.length < 0.75) return null;
+  return f[0];
 }
 
 // Spese che sembrano ricorrenti ma non sono ancora tra gli abbonamenti (suggerimenti)
@@ -107,8 +109,11 @@ export function suggerimenti(modello, quando = oggi()) {
     const noto = abbonamentoNoto(movs[0].esercente + ' ' + movs[0].nome);
     // prendo le spese con importo simile all'ultima
     const ultimo = movs[movs.length - 1];
-    const simili = movs.filter(m => Math.abs(m.importo - ultimo.importo) <= Math.max(1, ultimo.importo * 0.15));
-    const freq = frequenzaDa(simili.map(m => m.data));
+    const simili = movs.filter(m => Math.abs(m.importo - ultimo.importo) <= Math.max(0.5, ultimo.importo * 0.05));
+    if (!noto && ultimo.categoria === 'Banca e commissioni' && !/canone/i.test(ultimo.nome)) continue;
+    // nei negozi dove compro spesso cose diverse, qualche importo uguale capita per caso
+    if (!noto && simili.length / movs.filter(m => m.data >= simili[0].data).length < 0.6) continue;
+    const freq = frequenzaDa(simili.map(m => m.data), { severo: !noto });
     if (!(freq && simili.length >= 3) && !(noto && simili.length >= 1)) continue;
     const f = freq || noto.frequenza;
     if (giorniTra(ultimo.data, quando) > 2.2 * (FREQUENZE[f].giorni || FREQUENZE[f].mesi * 30.5)) continue; // non più attivo

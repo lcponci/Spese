@@ -38,7 +38,7 @@ const SIT = [
   [/\b(regalo da|regalato da|regalo di|regalo ricevuto da|mi ha regalato|regalato)\b\s*(?:da|dal|dalla)?\s*/, 'Regalo ricevuto'],
 ];
 // Entrate: parole che portano a una categoria di entrata (solo se la categoria esiste)
-const PAROLE_ENTRATE = {
+export const PAROLE_ENTRATE = {
   'Lavoro': 'ripetizioni ripetizione stipendio lavoro lavoretto paga babysitter tirocinio',
   'Famiglia': 'paghetta genitori famiglia mamma babbo',
   'Borse di studio': 'borsa dsu',

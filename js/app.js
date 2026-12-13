@@ -63,7 +63,10 @@ function mostra({ tieniScroll = false } = {}) {
   const ind = leggiIndirizzo();
   const p = PAGINE[ind.nome];
   const y = scrollY;
-  const nuovo = h('div.pagina');
+  const chiave = ind.nome + '/' + ind.parti.join('/');
+  const nuovo = h('div.pagina' + (paginaAttuale === chiave ? '' : '.entra'));   // l'effetto di entrata solo cambiando pagina
+  // le pagine fanno main.append(…, condizione ? x : null): i pezzi vuoti si saltano (altrimenti comparirebbe «null»)
+  nuovo.append = (...figli) => Element.prototype.append.call(nuovo, ...figli.flat(Infinity).filter(x => x != null && x !== false && x !== ''));
   try {
     p.vista(nuovo, ind.parti, ind.query);
   } catch (e) {
@@ -71,7 +74,6 @@ function mostra({ tieniScroll = false } = {}) {
     nuovo.replaceChildren(h('div.vuoto', {}, h('p', {}, 'Qualcosa è andato storto in questa pagina.'), h('p.tenue', {}, String(e.message || e)), h('a.tasto', { href: '#/' }, 'Torna alla Home')));
   }
   main.replaceChildren(nuovo);
-  const chiave = ind.nome + '/' + ind.parti.join('/');
   if (tieniScroll && paginaAttuale === chiave) scrollTo({ top: y });
   else if (paginaAttuale !== chiave) scrollTo({ top: 0 });
   paginaAttuale = chiave;

@@ -59,7 +59,7 @@ export function vistaPersona(main, [nome]) {
       const { icona, colore } = iconaMovimento(s.mov);
       return h('li', {}, h('button.mov', { type: 'button', onclick: () => apriMovimento(s.mov.id) },
         pallino(colore, icona),
-        h('span.mov-testo', {}, h('span.mov-nome', {}, s.riga >= 0 ? s.mov.righe[s.riga].nome || s.mov.nome : s.mov.nome), h('span.mov-sotto', {}, `${testoData(s.mov.data, { anno: true })} · ${descriviSituazione(s.situazione, '') || 'senza debiti'}`)),
+        h('span.mov-testo', {}, h('span.mov-nome', {}, s.riga >= 0 ? s.mov.righe[s.riga].nome || s.mov.nome : s.mov.nome), h('span.mov-sotto', {}, `${testoData(s.mov.data, { anno: true })} · ${descriviSituazione(s.situazione, nome) || 'senza debiti'}`)),
         h('span.mov-importo', {}, h('span', {}, euro(s.importo)), s.effetto ? h('small.tenue', {}, `saldo ${s.dopo < 0 ? '−' : s.dopo > 0 ? '+' : ''}${euro(Math.abs(s.dopo))}`) : h('small.tenue', {}, 'non cambia il saldo'))));
     })) : h('p.tenue', {}, 'Nessun movimento con questa persona.')));
 }

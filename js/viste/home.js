@@ -61,9 +61,9 @@ export function vista(main) {
     vai('#/categoria/' + encodeURIComponent(k));
   };
   const blocchoTorta = scheda('Spese per categoria',
-    h('div.torta-e-legenda', {},
+    h('div.contenitore', {}, h('div.torta-e-legenda', {},
       h('div.torta-box', {}, torta(fette, { totale: tot.uscite, sottotitolo: 'di spese', onclick: vaiCategoria })),
-      elencoBarre(perCat.map(g => ({ chiave: g.chiave, nome: g.chiave, valore: g.totale, colore: cats.colore(g.chiave), icona: cats.icona(g.chiave), onclick: () => vai('#/categoria/' + encodeURIComponent(g.chiave)) })), { totale: tot.uscite, vuoto: 'Nessuna spesa in questo periodo.' })));
+      elencoBarre(perCat.map(g => ({ chiave: g.chiave, nome: g.chiave, valore: g.totale, colore: cats.colore(g.chiave), icona: cats.icona(g.chiave), onclick: () => vai('#/categoria/' + encodeURIComponent(g.chiave)) })), { totale: tot.uscite, vuoto: 'Nessuna spesa in questo periodo.' }))));
 
   // --- mese per mese (anno del periodo) con le spese più grandi
   const anno = annoDelPeriodo();

@@ -151,9 +151,14 @@ export function analizza(righe, modello) {
   for (const [k, lista] of perEsercente) {
     const vecchi = esistenti.filter(m => m.tipo === 'Uscita' && !m.ricorrenza && chiaveEsercente(m.esercente) === k);
     const ultimo = lista[lista.length - 1].mov;
-    const simili = [...vecchi, ...lista.map(p => p.mov)].filter(m => Math.abs(m.importo - ultimo.importo) <= Math.max(1, ultimo.importo * 0.1));
+    if (ultimo.categoria === 'Banca e commissioni' && !/CANONE/.test(M(ultimo.nome))) continue; // le commissioni non sono abbonamenti
+    const tutti = [...vecchi, ...lista.map(p => p.mov)];
+    const simili = tutti.filter(m => Math.abs(m.importo - ultimo.importo) <= Math.max(0.5, ultimo.importo * 0.03));
     if (simili.length < 3) continue;
-    const freq = frequenzaDa(simili.map(m => m.data).sort());
+    // in un negozio dove compro spesso cose diverse (es. il supermercato) qualche importo uguale capita per caso
+    const daPrima = simili.map(m => m.data).sort()[0];
+    if (simili.length / tutti.filter(m => m.data >= daPrima).length < 0.6) continue;
+    const freq = frequenzaDa(simili.map(m => m.data).sort(), { severo: true });
     if (!freq) continue;
     const ab = { id: 'r' + k.replace(/\s+/g, '-').slice(0, 20), nome: ultimo.esercente, esercente: ultimo.esercente, importo: ultimo.importo, frequenza: freq, categoria: ultimo.categoria, sottocategoria: ultimo.sottocategoria, conto: 'Intesa', metodo: ultimo.metodo, attivo: 'sì', origine: 'auto', cerca: '', note: '', prossimo: '' };
     nuoviAbbonamenti.set(k, ab);
