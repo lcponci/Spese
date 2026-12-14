@@ -121,3 +121,13 @@ export function segmenti(valore, opzioni, onchange, { etichetta = '' } = {}) {
     opzioni.map(([v, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === valore), class: v === valore ? 'scelto' : '', onclick: () => onchange(v) }, t)));
 }
 export const pallino = (colore, icona, { piccolo = false } = {}) => h('span.pallino' + (piccolo ? '.piccolo' : ''), { style: { '--colore': colore }, 'aria-hidden': 'true' }, icona);
+
+// I numeri grandi nei riquadri (es. «14.954,62 €»): se non ci stanno, si rimpiccioliscono invece di essere tagliati
+export function adattaCifre(radice = document) {
+  for (const el of radice.querySelectorAll('.cifra-valore')) {
+    el.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(el).fontSize);
+    if (!el.clientWidth || el.scrollWidth <= el.clientWidth) continue;
+    el.style.fontSize = Math.max(12, Math.floor(base * el.clientWidth / el.scrollWidth * 0.97)) + 'px';
+  }
+}

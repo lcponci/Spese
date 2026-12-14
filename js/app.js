@@ -1,6 +1,6 @@
 // Avvio dell'app: cornice (menu in basso sul telefono, a sinistra sul PC), indirizzi delle pagine, indicatore di salvataggio.
 
-import { h, foglio, chiudiTuttiIFogli } from './ui.js';
+import { h, foglio, chiudiTuttiIFogli, adattaCifre } from './ui.js';
 import * as archivio from './dati/archivio.js';
 import * as sincro from './dati/sincro.js';
 import * as stato from './stato.js';
@@ -74,6 +74,7 @@ function mostra({ tieniScroll = false } = {}) {
     nuovo.replaceChildren(h('div.vuoto', {}, h('p', {}, 'Qualcosa è andato storto in questa pagina.'), h('p.tenue', {}, String(e.message || e)), h('a.tasto', { href: '#/' }, 'Torna alla Home')));
   }
   main.replaceChildren(nuovo);
+  adattaCifre(nuovo);
   if (tieniScroll && paginaAttuale === chiave) scrollTo({ top: y });
   else if (paginaAttuale !== chiave) scrollTo({ top: 0 });
   paginaAttuale = chiave;
@@ -82,6 +83,9 @@ function mostra({ tieniScroll = false } = {}) {
   for (const a of document.querySelectorAll('[data-pagina]')) a.toggleAttribute('aria-current', a.dataset.pagina === attiva);
   document.querySelector('.tasto-altro')?.toggleAttribute('aria-current', !IN_BASSO.includes(attiva) && attiva !== 'categoria');
 }
+
+let attesaCifre = 0;
+addEventListener('resize', () => { clearTimeout(attesaCifre); attesaCifre = setTimeout(() => adattaCifre(), 150); });
 
 function cornice() {
   const voce = k => h('a.voce-menu', { href: '#/' + k, 'data-pagina': k }, h('span.voce-icona', { 'aria-hidden': 'true' }, PAGINE[k].icona), h('span', {}, PAGINE[k].titolo));

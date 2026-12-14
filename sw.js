@@ -3,7 +3,7 @@
 // Quando si cambia l'app, aumentare VERSIONE (lo controlla strumenti/controlla.mjs).
 // Attenzione: sullo stesso indirizzo (lcponci.github.io) c'è anche UniOne: qui si toccano solo le copie «spiccioli-».
 
-const VERSIONE = 'spiccioli-0.1.0';
+const VERSIONE = 'spiccioli-0.1.1';
 const FILE_APP = [
   'css/app.css',
   'icone/icona-180.png',

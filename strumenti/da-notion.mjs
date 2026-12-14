@@ -12,13 +12,18 @@
 //     "tipo":      { "Valore Notion": { "tipo": "Uscita", "ricorrente": true } },
 //     "movimenti": { "<id>": { campo: valore, ... } },        // ritocchi a singoli movimenti
 //     "salta":     ["<id>", ...] }                             // movimenti da non importare
+// Oppure correzioni.mjs, che può esportare anche:
+//   categorie: [ { id, nome, genitore, tipo, colore, icona, ordine } ]   categorie da aggiungere prima della traduzione
+//   prima(righe)  → righe        ritocca o toglie le righe del CSV di Notion prima della traduzione
+//   dopo(movimenti, aiuti) → movimenti   ritocca, aggiunge o toglie movimenti dopo la traduzione
 // I dati personali restano in laboratorio/ (fuori da Git) e nel repository privato.
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { leggiCsv, scriviCsv } from '../js/formati/csv.js';
 import { analizzaNotion, convertiNotion } from '../js/calcoli/notion.js';
-import { leggiModello, scriviModello, applica } from '../js/calcoli/modello.js';
+import { leggiModello, scriviModello, applica, nuovoMovimento } from '../js/calcoli/modello.js';
 import { idDaNome } from '../js/calcoli/categorie.js';
 import { persone, contanti } from '../js/calcoli/conti.js';
 
@@ -43,8 +48,10 @@ const leggiDir = (dir, pref = '') => {
 leggiDir(dirDati);
 const mod = leggiModello(files);
 
-const corr = fileCorr ? JSON.parse(readFileSync(fileCorr, 'utf8')) : {};
-const testo = readFileSync(fileCsv, 'utf8');
+const corr = !fileCorr ? {} : fileCorr.endsWith('.mjs') ? await import(pathToFileURL(resolve(fileCorr)).href) : JSON.parse(readFileSync(fileCorr, 'utf8'));
+for (const c of corr.categorie || []) if (!mod.categorie.some(x => x.nome === c.nome && x.genitore === (c.genitore || ''))) mod.categorie.push({ genitore: '', archiviata: '', ...c });
+let testo = readFileSync(fileCsv, 'utf8').replace(/^\uFEFF/, '');
+if (corr.prima) { const t = leggiCsv(testo); testo = scriviCsv({ colonne: t.colonne, righe: corr.prima(t.righe) }); }
 const an = analizzaNotion(testo, mod, { colonneScelte: corr.colonne || null });
 for (const campo of ['categoria', 'circuito', 'status', 'tipo']) {
   for (const [v, a] of Object.entries(corr[campo] || {})) {
@@ -66,6 +73,7 @@ const conv = convertiNotion(an, mod);
 const salta = new Set(corr.salta || []);
 conv.movimenti = conv.movimenti.filter(m => !salta.has(m.id));
 for (const m of conv.movimenti) if (corr.movimenti?.[m.id]) Object.assign(m, corr.movimenti[m.id]);
+if (corr.dopo) conv.movimenti = corr.dopo(conv.movimenti, { nuovoMovimento, abbonamenti: conv.abbonamenti });
 
 console.log(`\n== Risultato ==\n  movimenti nuovi: ${conv.movimenti.length} (già presenti: ${conv.giaPresenti}, saltati: ${salta.size})`);
 const perAnno = {}, perTipo = {};
