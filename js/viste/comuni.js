@@ -18,6 +18,7 @@ export function iconaMovimento(m) {
   const c = categorie();
   if (m.tipo === 'Trasferimento') {
     if (m.verso === 'Contanti') return { icona: '🏧', colore: 'var(--c-grigio)' };
+    if (m.verso === 'Salvadanaio' || m.conto === 'Salvadanaio') return { icona: '🐷', colore: 'var(--c-grigio)' };
     if (m.situazione) return { icona: '🤝', colore: 'var(--c-grigio)' };
     return { icona: '🔁', colore: 'var(--c-grigio)' };
   }

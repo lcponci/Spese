@@ -138,6 +138,14 @@ uguale(an2.riepilogo.nuovi, 0, 'reimport: nessun doppione');
 // estratto sovrapposto: stessa riga ma scritta diversamente (prima non contabilizzata)
 const r2 = [{ ...banca.righe[0], testo: banca.righe[0].testo + ' ' }];
 uguale(analizza(r2, mi).riepilogo.doppioni, 1, 'doppione con testo diverso');
+{ // arrotondamenti nel Salvadanaio: uno al mese, non spese, e niente doppioni reimportando
+  const arr = (data, imp) => ({ data, dataBanca: data, importo: imp, operazione: 'Arrotondamento operazioni', dettagli: `Accantonamento sul Salvadanaio per arrotondamento dell'addebito del ${data}`, testo: `Arrotondamento operazioni · Accantonamento sul Salvadanaio per arrotondamento dell'addebito del ${data}` });
+  const righeS = [arr('2026-11-03', -0.5), arr('2026-11-20', -0.25), arr('2026-12-01', -0.1)];
+  const aS = analizza(righeS, mi);
+  uguale(aS.proposte.map(x => [x.mov.tipo, x.mov.importo, x.mov.conto, x.mov.verso, x.mov.data]), [['Trasferimento', 0.75, 'Intesa', 'Salvadanaio', '2026-11-20'], ['Trasferimento', 0.1, 'Intesa', 'Salvadanaio', '2026-12-01']], 'salvadanaio per mese');
+  for (const o of operazioni(aS, mi)) applica(mi, o);
+  uguale(analizza(righeS, mi).riepilogo.nuovi, 0, 'salvadanaio: reimport senza doppioni');
+}
 
 // ---------------------------------------------------------------- Notion
 uguale(situazioneDa('Debito mamma'), { situazione: 'Debito', persona: 'Mamma' }, 'status Notion');

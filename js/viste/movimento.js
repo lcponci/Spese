@@ -143,7 +143,7 @@ export function editor(movimento, { titolo, nuovo = false, dividi = false, onSal
         h('div.riga-campi', {},
           campo('Metodo', selettore(m.metodo, [['', '—'], ...METODI.map(x => [x, x])], v => { m.metodo = v; if (soldiMiei && v) m.conto = v === 'Contanti' ? 'Contanti' : 'Intesa'; disegna(); })),
           campo('Conto', selettore(m.conto, [['Intesa', 'Intesa'], ['Contanti', 'Contanti'], ['', 'Nessuno (non sono soldi miei)']], v => { m.conto = v; disegna(); })),
-          m.tipo === 'Trasferimento' && !m.situazione ? campo('Verso', selettore(m.verso, [['', '—'], ['Contanti', 'Contanti (prelievo)'], ['Intesa', 'Intesa (versamento)']], v => { m.verso = v; })) : null)),
+          m.tipo === 'Trasferimento' && !m.situazione ? campo('Verso', selettore(m.verso, [['', '—'], ['Contanti', 'Contanti (prelievo)'], ['Intesa', 'Intesa (versamento)'], ['Salvadanaio', 'Salvadanaio (risparmi)']], v => { m.verso = v; })) : null)),
       h('fieldset.gruppo', {}, h('legend', {}, 'Persona'),
         h('div.riga-campi', {},
           campo('Situazione', selettore(m.situazione, [['', 'Nessuna'], ...SITUAZIONI.map(x => [x, x])], v => {

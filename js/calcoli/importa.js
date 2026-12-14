@@ -8,6 +8,8 @@ import { giorniTra } from './date.js';
 import { arrotonda } from '../formati/csv.js';
 
 const M = s => senzaAccenti(s).toUpperCase();
+const SALVADANAIO = /ARROTONDAMENTO OPERAZION|ACCANTONAMENTO SUL SALVADANAIO/;
+const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 
 // Impronta di una riga della banca: uguale se la stessa riga compare in due estratti
 export function impronta(r, k = 0) {
@@ -41,8 +43,8 @@ function classifica(r, ctx) {
     return { mov, ...perche };
   };
 
-  if (/COMMISSION|CANONE|IMPOSTA DI BOLLO|\bBOLLO\b|SPESE TENUTA|SPESE INVIO|COSTO OPERAZ|COMPETENZE|SPESE (?:PER )?BONIFICO|ONERI/.test(T) && imp < 0) {
-    const nome = /CANONE/.test(T) ? 'Canone del conto' : /BOLLO/.test(T) ? 'Imposta di bollo' : /PRELIEV/.test(T) ? 'Commissione prelievo' : /BONIFIC/.test(T) ? 'Commissione bonifico' : 'Commissione';
+  if (/COMMISSION|COMM\.? ?PRELIEV|CANONE|IMPOSTA DI BOLLO|\bBOLLO\b|SPESE TENUTA|SPESE INVIO|COSTO OPERAZ|COSTO BONIFICO|COSTO CARTA|COMPETENZE|SPESE (?:PER )?BONIFICO|ONERI/.test(T) && imp < 0) {
+    const nome = /CANONE/.test(T) ? 'Canone del conto' : /BOLLO/.test(T) ? 'Imposta di bollo' : /PRELIEV/.test(T) ? 'Commissione prelievo' : /BONIFIC/.test(T) ? 'Commissione bonifico' : /COSTO CARTA/.test(T) ? 'Costo della carta' : 'Commissione';
     return conRegola(nuovoMovimento({ ...base, tipo: 'Uscita', nome, esercente: 'Intesa Sanpaolo', categoria: 'Banca e commissioni', metodo: 'Altro' }), { certo: true, perche: 'commissione della banca' });
   }
   if (/PRELIEVO|PREL\.|\bATM\b|CASH WITHDRAWAL|PRELEV/.test(T) && imp < 0) {
@@ -98,6 +100,7 @@ export function analizza(righe, modello) {
   const usati = new Set();
   const visti = new Map();
   const nuoviAbbonamenti = new Map();
+  const salvadanaio = new Map();
   const proposte = [];
   for (const r of righe) {
     const base = impronta(r);
@@ -107,6 +110,13 @@ export function analizza(righe, modello) {
     // 1. già importata (stessa impronta)
     const uguale = perRif.get(rif);
     if (uguale) { Object.assign(p, { stato: 'doppione', esistente: uguale, includi: false, perche: 'già importato' }); proposte.push(p); continue; }
+    // arrotondamenti messi nel Salvadanaio: uno per pagamento, li raccolgo in un movimento al mese
+    if (SALVADANAIO.test(M(r.testo))) {
+      const mm = r.data.slice(0, 7);
+      if (!salvadanaio.has(mm)) salvadanaio.set(mm, []);
+      salvadanaio.get(mm).push({ r, rif });
+      continue;
+    }
     const { mov, certo, perche, sdd } = classifica(r, ctx);
     mov.id = 'i' + rif.slice(1); mov.rif = rif;
     Object.assign(p, { mov, certo, perche, sdd, originale: { esercente: mov.esercente, categoria: mov.categoria, sottocategoria: mov.sottocategoria, tipo: mov.tipo, persona: mov.persona, situazione: mov.situazione } });
@@ -140,6 +150,19 @@ export function analizza(righe, modello) {
       }
     }
     proposte.push(p);
+  }
+  for (const [mm, lista] of salvadanaio) {
+    const totale = arrotonda(lista.reduce((t, x) => t + x.r.importo, 0));
+    const data = lista.map(x => x.r.data).sort().at(-1);
+    const rif = lista.map(x => x.rif).join(' ');
+    const id = 'i' + lista[0].rif.slice(1) + 's';
+    const nome = `Salvadanaio: arrotondamenti di ${MESI[Number(mm.slice(5)) - 1]}`;
+    const verso = totale < 0 ? { conto: 'Intesa', verso: 'Salvadanaio' } : { conto: 'Salvadanaio', verso: 'Intesa' };
+    proposte.push({
+      banca: { data, importo: totale, testo: `${lista.length} arrotondamenti delle spese messi nel Salvadanaio` }, rif, stato: 'nuovo', certo: true, includi: true, nonImparare: true,
+      perche: 'risparmi: passano dal conto al Salvadanaio, non sono spese', avviso: '',
+      mov: nuovoMovimento({ id, data, tipo: 'Trasferimento', importo: Math.abs(totale), nome, ...verso, metodo: 'Altro', fonte: 'intesa', rif }),
+    });
   }
   // ricorrenze scoperte dalle date (stesso esercente, importo simile, a intervalli regolari)
   const perEsercente = new Map();
