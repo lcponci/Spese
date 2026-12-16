@@ -188,6 +188,13 @@ vero(totaleAbbonamenti(ab).alMese > 10 && ab.every(a => !a.attivo || a.prossimo 
 vero(somma(filtra(vp, { periodo: dic, modo: 'pago' })) > 100, 'spese di dicembre nei dati di prova');
 vero(mediaPrecedente(vp, dic, 6, { modo: 'pago', categoria: 'Alimentari' })?.media > 0, 'media precedente');
 vero(Array.isArray(suggerimenti(mp)), 'suggerimenti');
+{
+  const mr = modelloVuoto();
+  for (const [i, data] of ['2026-10-10', '2026-11-10', '2026-12-10'].entries()) applica(mr, { t: 'mov', v: { id: 'rata' + i, data, tipo: 'Uscita', importo: 300, nome: 'Scuola', esercente: 'Scuola Prova', categoria: 'Altro', conto: 'Intesa', metodo: 'Carta' } });
+  uguale(suggerimenti(mr, '2026-12-16').length, 1, 'rate mensili: proposte come abbonamento');
+  applica(mr, { t: 'imp', v: { nonAbbonamenti: ['Scuola Prova'] } });
+  uguale(suggerimenti(mr, '2026-12-16').length, 0, 'rate escluse: non più proposte');
+}
 uguale(mesiNelPeriodo({ tipo: 'anno', anno: 2026 }), 12, 'mesi nel periodo');
 
 console.log(`\n${ok} prove superate, ${ko} fallite`);

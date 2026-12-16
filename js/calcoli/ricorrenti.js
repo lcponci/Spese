@@ -92,6 +92,9 @@ export function frequenzaDa(date, { severo = false } = {}) {
   return f[0];
 }
 
+// Negozi che l'utente ha detto di non trattare come abbonamenti (es. le rate di un corso): impostazioni.nonAbbonamenti
+export const nonAbbonamenti = modello => new Set((modello.impostazioni?.nonAbbonamenti || []).map(chiaveEsercente));
+
 // Spese che sembrano ricorrenti ma non sono ancora tra gli abbonamenti (suggerimenti)
 export function suggerimenti(modello, quando = oggi()) {
   const gruppi = new Map();
@@ -102,9 +105,10 @@ export function suggerimenti(modello, quando = oggi()) {
     gruppi.get(k).push(m);
   }
   const giaEsercenti = new Set(modello.ricorrenti.map(r => chiaveEsercente(r.esercente || r.nome)));
+  const esclusi = nonAbbonamenti(modello);
   const out = [];
   for (const [k, movs] of gruppi) {
-    if (giaEsercenti.has(k)) continue;
+    if (giaEsercenti.has(k) || esclusi.has(k)) continue;
     movs.sort((a, b) => (a.data < b.data ? -1 : 1));
     const noto = abbonamentoNoto(movs[0].esercente + ' ' + movs[0].nome);
     // prendo le spese con importo simile all'ultima

@@ -3,7 +3,7 @@
 
 import { nuovoMovimento, nuovoId } from './modello.js';
 import { riconosci, indiceStorico, chiaveEsercente, chiaveRegola, indovinaEsercente, senzaAccenti } from './esercenti.js';
-import { abbonamentoNoto, trovaAbbonamento, frequenzaDa } from './ricorrenti.js';
+import { abbonamentoNoto, trovaAbbonamento, frequenzaDa, nonAbbonamenti } from './ricorrenti.js';
 import { giorniTra } from './date.js';
 import { arrotonda } from '../formati/csv.js';
 
@@ -100,6 +100,7 @@ export function analizza(righe, modello) {
   const usati = new Set();
   const visti = new Map();
   const nuoviAbbonamenti = new Map();
+  const esclusi = nonAbbonamenti(modello);
   const salvadanaio = new Map();
   const proposte = [];
   for (const r of righe) {
@@ -138,7 +139,7 @@ export function analizza(righe, modello) {
     if (mov.tipo === 'Uscita') {
       const ab = trovaAbbonamento(modello, mov);
       if (ab) { mov.ricorrenza = ab.id; p.abbonamento = { id: ab.id, nome: ab.nome }; }
-      else {
+      else if (!esclusi.has(chiaveEsercente(mov.esercente))) {
         const noto = abbonamentoNoto(`${mov.esercente} ${r.testo}`);
         if (noto || sdd || /CANONE/.test(M(r.testo))) {
           const kE = chiaveEsercente(mov.esercente || noto?.nome);
@@ -172,6 +173,7 @@ export function analizza(righe, modello) {
     perEsercente.get(k).push(p);
   }
   for (const [k, lista] of perEsercente) {
+    if (esclusi.has(k)) continue;
     const vecchi = esistenti.filter(m => m.tipo === 'Uscita' && !m.ricorrenza && chiaveEsercente(m.esercente) === k);
     const ultimo = lista[lista.length - 1].mov;
     if (ultimo.categoria === 'Banca e commissioni' && !/CANONE/.test(M(ultimo.nome))) continue; // le commissioni non sono abbonamenti

@@ -36,8 +36,15 @@ export function vista(main) {
         h('ul.abbonamenti', {}, sugg.map(sg => h('li', {}, h('div.abb', {},
           pallino(cats.colore(sg.categoria), cats.icona(sg.categoria, sg.sottocategoria)),
           h('span.abb-testo', {}, h('span.abb-nome', {}, sg.nome), h('span.abb-sotto', {}, `${euro(sg.importo)} ${FREQUENZE[sg.frequenza].nome} · ${plurale(sg.movimenti.length, 'volta', 'volte')}, l'ultima il ${testoData(sg.movimenti[sg.movimenti.length - 1].data)}`)),
-          h('button.tasto.piccolo', { type: 'button', onclick: () => aggiungiSuggerito(sg) }, 'Aggiungi')))))) : null,
+          h('button.tasto.piccolo', { type: 'button', onclick: () => aggiungiSuggerito(sg) }, 'Aggiungi'),
+          h('button.tasto.piccolo', { type: 'button', title: 'Non proporlo più (per esempio se sono rate)', onclick: () => escludi(sg) }, 'Non lo è')))))) : null,
       spenti.length ? scheda('Disattivati', h('ul.abbonamenti.spenti', {}, spenti.map(riga))) : null));
+}
+
+function escludi(sg) {
+  const gia = archivio.modello().impostazioni.nonAbbonamenti || [];
+  archivio.modifica([{ t: 'imp', v: { nonAbbonamenti: [...gia, sg.esercente] } }], `Non è un abbonamento: ${sg.nome}`);
+  notifica(`${sg.nome} non verrà più proposto.`);
 }
 
 function aggiungiSuggerito(sg) {
